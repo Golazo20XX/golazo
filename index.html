@@ -27,7 +27,7 @@
                    animation:carga 1.1s ease-in-out infinite}
   @keyframes aparece{to{opacity:1}}
   @keyframes carga{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-  /* ----- Zona del reloj del iPhone y app (misma estructura de antes, sin la barra del logo) ----- */
+  /* ----- Zona del reloj del iPhone y app ----- */
   .top{flex:0 0 auto;height:env(safe-area-inset-top);background:#050c1d}
   iframe{flex:1 1 auto;display:block;width:100%;min-height:0;border:0;background:#050c1d}
 </style>
@@ -43,9 +43,23 @@
       else if(d.golazo==='get')ev.source.postMessage({golazo:'sesion',v:JSON.parse(localStorage.getItem('golazo_u')||'null')},'*');
     }catch(e){}
   });
+  /* Alto real de la pantalla (evita la franja azul de abajo en iPhone) */
+  function alto(){
+    var h=window.innerHeight;
+    if(window.navigator.standalone){
+      var vertical=window.matchMedia('(orientation: portrait)').matches;
+      var pantalla=vertical?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+      if(pantalla>h)h=pantalla;
+    }
+    if(document.body)document.body.style.height=h+'px';
+  }
   /* Si el teclado mueve la pantalla, la regresa a su lugar */
   function reubicar(){window.scrollTo(0,0);}
-  window.addEventListener('resize',reubicar);
+  function ajustar(){alto();reubicar();}
+  window.addEventListener('resize',ajustar);
+  window.addEventListener('orientationchange',function(){setTimeout(ajustar,300);});
+  window.addEventListener('pageshow',ajustar);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){ajustar();setTimeout(ajustar,400);}});
   if(window.visualViewport){visualViewport.addEventListener('resize',reubicar);visualViewport.addEventListener('scroll',reubicar);}
 </script>
 </head>
@@ -54,10 +68,11 @@
   <div class="top"></div>
   <iframe id="app" src="https://script.google.com/macros/s/AKfycbw4uERq88tZs3ZzYNcieNAKwR1BChyYuMte_paaod9Aox51OOpB_Qg4l5UVrRyEcOaA/exec"></iframe>
 <script>
+  alto();[100,400,1000,2500].forEach(function(t){setTimeout(alto,t);});
   const s=document.getElementById('splash');let listo=false,tiempo=false;
   const cerrar=()=>{if(listo&&tiempo)s.classList.add('oculto')};
   setTimeout(()=>{tiempo=true;cerrar()},1800);
-  window.addEventListener('message',ev=>{if(ev.data&&ev.data.golazo==='listo'){listo=true;cerrar();}});
+  window.addEventListener('message',ev=>{if(ev.data&&ev.data.golazo==='listo'){listo=true;cerrar();alto();}});
   setTimeout(()=>s.classList.add('oculto'),15000);
 </script>
 </body>
